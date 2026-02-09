@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>木材カット最適化（簡易版）</title>
+
+<style>
+body {
+  font-family: system-ui, sans-serif;
+  background: #f4f6f8;
+  padding: 16px;
+}
+.container {
+  max-width: 700px;
+  margin: auto;
+  background: #fff;
+  padding: 16px;
+  border-radius: 10px;
+}
+h1 {
+  text-align: center;
+}
+input, button {
+  width: 100%;
+  padding: 10px;
+  margin-top: 6px;
+  font-size: 16px;
+}
+button {
+  background: #007bff;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+}
+.result {
+  margin-top: 20px;
+  background: #f0f8ff;
+  padding: 12px;
+  border-radius: 6px;
+}
+.stock {
+  margin-bottom: 10px;
+}
+small {
+  color: #666;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+  <h1>木材カット最適化（簡易版）</h1>
+
+  <label>木材の長さ（mm）</label>
+  <input id="stockLength" type="number" value="4000">
+
+  <label>木材の本数</label>
+  <input id="stockCount" type="number" value="10">
+
+  <label>
+    取りたい材料<br>
+    <small>形式：長さ:本数（カンマ区切り）</small>
+  </label>
+  <input id="materials" type="text"
+    placeholder="例：1500:4,1200:5,900:8">
+
+  <button onclick="calculate()">計算する</button>
+
+  <div id="result" class="result"></div>
+</div>
+
+<script>
+function calculate() {
+  const stockLengthEl = document.getElementById("stockLength");
+  const stockCountEl  = document.getElementById("stockCount");
+  const materialsEl   = document.getElementById("materials");
+  const resultEl      = document.getElementById("result");
+
+  const STOCK_LENGTH = Number(stockLengthEl.value);
+  const STOCK_COUNT  = Number(stockCountEl.value);
+  const input        = materialsEl.value;
+
+  if (!STOCK_LENGTH || !STOCK_COUNT || !input) {
+    alert("すべて入力してください");
+    return;
+  }
+
+  // 材料を1本ずつに展開
+  let pieces = [];
+  input.split(",").forEach(item => {
+    const [len, cnt] = item.split(":").map(Number);
+    if (!len || !cnt) return;
+    for (let i = 0; i < cnt; i++) {
+      pieces.push({ length: len });
+    }
+  });
+
+  // 長い順
+  pieces.sort((a, b) => b.length - a.length);
+
+  // 木材準備
+  let stocks = [];
+  for (let i = 0; i < STOCK_COUNT; i++) {
+    stocks.push({
+      remaining: STOCK_LENGTH,
+      cuts: []
+    });
+  }
+
+  let unassigned = [];
+
+  pieces.forEach(p => {
+    let placed = false;
+    for (let s of stocks) {
+      if (s.remaining >= p.length) {
+        s.cuts.push(p.length);
+        s.remaining -= p.length;
+        placed = true;
+        break;
+      }
+    }
+    if (!placed) unassigned.push(p);
+  });
+
+  // 表示
+  let html = "";
+
+  stocks.forEach((s, i) => {
+    if (s.cuts.length === 0) return;
+    html += `<div class="stock">
+      <strong>木材${i + 1}</strong><br>
+      ${s.cuts.join(" + ")} mm<br>
+      余り：${s.remaining} mm
+    </div>`;
+  });
+
+  if (unassigned.length > 0) {
+    html += `<hr><strong>⚠ 足りない材料</strong><br>`;
+    unassigned.forEach(p => {
+      html += `${p.length} mm<br>`;
+    });
+  } else {
+    html += `<hr><strong>✅ すべて切れます</strong>`;
+  }
+
+  resultEl.innerHTML = html;
+}
+</script>
+</body>
+</html>
+20:41 2026/02/09 (月)
